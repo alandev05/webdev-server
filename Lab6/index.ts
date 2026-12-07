@@ -4,14 +4,20 @@ const STATES = ["disconnected", "connected", "connecting", "disconnecting"];
 export default function Lab6(app) {
   const dao = TodosDao();
   // reports whether Mongoose is connected; never echoes the connection string
-  app.get("/lab6/connection", (req, res) => {
+  const status = (req, res) => {
     const readyState = mongoose.connection.readyState;
+    const configured = Boolean(process.env.DATABASE_CONNECTION_STRING);
     res.json({
+      mongo: readyState === 1,
       readyState,
       state: STATES[readyState] ?? "unknown",
       database: mongoose.connection.name,
+      connectionString: configured ? "configured" : "not set",
+      ...(configured ? {} : { note: "DATABASE_CONNECTION_STRING not set; using local MongoDB" }),
     });
-  });
+  };
+  app.get("/lab6/status", status);
+  app.get("/lab6/connection", status);
   app.get("/lab6/todos", async (req, res) => {
     const { completed } = req.query;
     const todos =
